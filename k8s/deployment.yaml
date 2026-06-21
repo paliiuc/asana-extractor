@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: asana-extractor
+  labels:
+    app.kubernetes.io/name: asana-extractor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: asana-extractor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: asana-extractor
+    spec:
+      containers:
+        - name: extractor
+          image: asana-extractor:latest
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: asana-extractor-config
+            - secretRef:
+                name: asana-extractor-secret
+          volumeMounts:
+            - name: output
+              mountPath: /output
+      volumes:
+        - name: output
+          persistentVolumeClaim:
+            claimName: asana-extractor-output

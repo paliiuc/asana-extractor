@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: asana-extractor
+
+resources:
+  - namespace.yaml
+  - secret.example.yaml
+  - pvc.yaml
+  - deployment.yaml
+
+images:
+  - name: asana-extractor
+    newName: asana-extractor
+    newTag: latest
+
+configMapGenerator:
+  - name: asana-extractor-config
+    literals:
+      - OUTPUT_DIR=/output
+      - ASANA_PAGE_LIMIT=100
+      - ASANA_RETRY_MAX=5
+      - ASANA_RETRY_WAIT_MIN=1s
+      - ASANA_RETRY_WAIT_MAX=30s
+      - EXTRACT_INTERVAL=15m
+
+generatorOptions:
+  disableNameSuffixHash: true
