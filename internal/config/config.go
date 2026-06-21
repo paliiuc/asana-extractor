@@ -20,6 +20,18 @@ type Config struct {
 	RetryWaitMax    time.Duration
 	OutputDir       string
 	ExtractInterval time.Duration // 0 = run once
+
+	// Phase 3: orchestrator/worker config
+	RabbitMQURL    string
+	S3Endpoint     string
+	S3AccessKey    string
+	S3SecretKey    string
+	S3Bucket       string
+	S3UseSSL       bool
+	S3Prefix       string
+	RedisURL       string
+	WorkerPrefetch int
+	WorkerRetryMax int
 }
 
 func Load() (*Config, error) {
@@ -57,6 +69,19 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	s3UseSSL, err := getEnvBool("S3_USE_SSL", false)
+	if err != nil {
+		return nil, err
+	}
+	workerPrefetch, err := getEnvInt("WORKER_PREFETCH", 16)
+	if err != nil {
+		return nil, err
+	}
+	workerRetryMax, err := getEnvInt("WORKER_RETRY_MAX", 5)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
 		Token:           token,
 		BaseURL:         getEnv("ASANA_BASE_URL", "https://app.asana.com/api/1.0"),
@@ -68,7 +93,43 @@ func Load() (*Config, error) {
 		RetryWaitMax:    retryWaitMax,
 		OutputDir:       getEnv("OUTPUT_DIR", "output"),
 		ExtractInterval: interval,
+
+		RabbitMQURL:    getEnv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
+		S3Endpoint:     getEnv("S3_ENDPOINT", "localhost:9000"),
+		S3AccessKey:    getEnv("S3_ACCESS_KEY", ""),
+		S3SecretKey:    getEnv("S3_SECRET_KEY", ""),
+		S3Bucket:       getEnv("S3_BUCKET", "asana-extractor"),
+		S3UseSSL:       s3UseSSL,
+		S3Prefix:       getEnv("S3_PREFIX", ""),
+		RedisURL:       getEnv("REDIS_URL", "redis://localhost:6379/0"),
+		WorkerPrefetch: workerPrefetch,
+		WorkerRetryMax: workerRetryMax,
 	}, nil
+}
+
+// ValidateOrchestrator checks that config fields required by the orchestrator binary are set.
+func (c *Config) ValidateOrchestrator() error {
+	if c.RabbitMQURL == "" {
+		return fmt.Errorf("RABBITMQ_URL is required")
+	}
+	return nil
+}
+
+// ValidateWorker checks that config fields required by the worker binary are set.
+func (c *Config) ValidateWorker() error {
+	if c.RabbitMQURL == "" {
+		return fmt.Errorf("RABBITMQ_URL is required")
+	}
+	if c.S3AccessKey == "" {
+		return fmt.Errorf("S3_ACCESS_KEY is required")
+	}
+	if c.S3SecretKey == "" {
+		return fmt.Errorf("S3_SECRET_KEY is required")
+	}
+	if c.RedisURL == "" {
+		return fmt.Errorf("REDIS_URL is required")
+	}
+	return nil
 }
 
 func getEnv(key, def string) string {
@@ -88,6 +149,18 @@ func getEnvInt(key string, def int) (int, error) {
 		return 0, fmt.Errorf("%s: %w", key, err)
 	}
 	return n, nil
+}
+
+func getEnvBool(key string, def bool) (bool, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return def, nil
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", key, err)
+	}
+	return b, nil
 }
 
 func getEnvDuration(key string, def time.Duration) (time.Duration, error) {

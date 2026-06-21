@@ -42,6 +42,22 @@ docker-build: ## Build the Docker image
 docker-run: ## Run the image (pass config via --env-file .env)
 	docker run --rm --env-file .env -v $(PWD)/output:/output $(IMAGE):$(TAG)
 
+.PHONY: docker-build-orchestrator
+docker-build-orchestrator: ## Build the orchestrator Docker image
+	docker build -f Dockerfile.orchestrator -t asana-orchestrator:$(TAG) .
+
+.PHONY: docker-build-worker
+docker-build-worker: ## Build the worker Docker image
+	docker build -f Dockerfile.worker -t asana-worker:$(TAG) .
+
+.PHONY: compose-up
+compose-up: ## Start the full compose stack (builds images)
+	docker compose up --build
+
+.PHONY: compose-down
+compose-down: ## Tear down the compose stack
+	docker compose down
+
 .PHONY: clean
 clean: ## Remove build artifacts
 	rm -rf $(BIN_DIR)
