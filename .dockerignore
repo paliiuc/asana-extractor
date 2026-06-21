@@ -1,0 +1,24 @@
+# VCS / IDE
+.git
+.gitignore
+.idea
+
+# Scratch / agent state
+.superpowers
+.claude
+
+# Build artifacts
+bin/
+extractor
+
+# Local config and output (never bake into the image)
+.env
+output/
+
+# Docs and meta (not needed for the build)
+docs/
+README.md
+CLAUDE.md
+Makefile
+Dockerfile
+.dockerignore
