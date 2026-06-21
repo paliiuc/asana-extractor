@@ -25,8 +25,9 @@ is whole seconds and retryablehttp's default backoff honors it) — that's expec
 
 Config comes from environment variables, loaded from a `.env` file via `godotenv` (a no-op if
 absent — real env vars still apply). See `.env.example` for the full list. `ASANA_TOKEN` is
-required; everything else has a default in `internal/config/config.go`. `EXTRACT_INTERVAL` is
-parsed but currently unused (reserved for the phase-2 periodic loop).
+required; everything else has a default in `internal/config/config.go`. `EXTRACT_INTERVAL`
+controls the run cadence: empty/`0` runs once and exits; a duration (e.g. `30s`, `10m`) runs
+once immediately and then every interval until `SIGINT`/`SIGTERM`.
 
 ## Architecture
 
@@ -56,5 +57,5 @@ Two design choices to preserve when extending:
 ## Design docs
 
 The spec and implementation plan live in `docs/superpowers/specs/` and `docs/superpowers/plans/`.
-Phase 2 (periodic re-runs via `EXTRACT_INTERVAL` + signal handling) is designed but intentionally
-not yet built.
+Both phase 1 (one-shot extraction) and phase 2 (periodic re-runs via `EXTRACT_INTERVAL` + signal
+handling, in `cmd/extractor/runLoop`) are implemented.
